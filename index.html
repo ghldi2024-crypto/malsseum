@@ -3,10 +3,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>말씀 읊조리기 · 연제교회</title>
-<meta name="description" content="연제교회 말씀 읊조리기 · 이번 주에도 한 구절을 마음에 새겨요">
-<meta property="og:title" content="말씀 읊조리기 · 연제교회">
+<title>말씀 읊조리기</title>
+<meta name="description" content="이번 주에도 한 구절을 마음에 새겨요">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="말씀 읊조리기">
+<meta property="og:title" content="말씀 읊조리기">
 <meta property="og:description" content="이번 주에도 한 구절을 마음에 새겨요">
+<meta property="og:url" content="https://ghldi2024-crypto.github.io/malsseum/">
+<meta property="og:image" content="https://ghldi2024-crypto.github.io/malsseum/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f5efe3">
 <link rel="icon" href="logo.png">
 <link rel="apple-touch-icon" href="logo.png">
@@ -85,14 +92,18 @@
   </div>
 </dialog>
 
-<dialog id="sheet">
-  <b>카톡으로 어떻게 보낼까요?</b>
-  <button class="kakao" id="sText" type="button">글로 보내기</button>
-  <button class="soft" id="sImg" type="button">그림으로 보내기</button>
-  <button class="reset" id="sClose" type="button">닫기</button>
+<dialog id="viewer">
+  <p class="vhint">이미지를 <b>꾹 눌러</b> 저장해 주세요</p>
+  <img id="vImg" alt="">
+  <div class="vrow">
+    <button class="line-btn" id="vExt" type="button" hidden>다른 브라우저로 열기</button>
+    <button class="fill" id="vClose" type="button">닫기</button>
+  </div>
 </dialog>
 
 <div class="toast" id="toast" role="status"></div>
+<script src="settings.js"></script>
+<script src="https://t1.kakaocdn.net/kakao_js_sdk/2.8.2/kakao.min.js" integrity="sha384-zt/G7/KfaRQ9dT/QIkS0ujMtzouJqzuSJcXVQu50x0rl/+mD1dc70AeOejVbMD9E" crossorigin="anonymous"></script>
 <script src="app.js"></script>
 </body>
 </html>
