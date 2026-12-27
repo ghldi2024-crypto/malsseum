@@ -130,17 +130,14 @@
 
   // 카톡 공유
   const shareText = () => `${todayLabel(false)} 말씀 읊조리기 ${getCount()}번\n${latest ? refOf(latest) : ""}`;
-  const site = window.SITE_URL || location.href.split(/[?#]/)[0];
-  let kakaoReady = false;
-  try { if (window.Kakao && window.KAKAO_JS_KEY) { if (!Kakao.isInitialized()) Kakao.init(window.KAKAO_JS_KEY); kakaoReady = Kakao.isInitialized(); } } catch {}
   $("cShare").addEventListener("click", async () => {
     const text = shareText();
-    if (kakaoReady) {
-      try { Kakao.Share.sendDefault({ objectType: "text", text, link: { mobileWebUrl: site, webUrl: site }, buttonTitle: "말씀 보러 가기" }); return; } catch {}
-    }
-    if (!inKakao && navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-    try { await navigator.clipboard.writeText(text); toast("복사했어요. 카톡 채팅방에 붙여 넣어 주세요"); }
-    catch { toast("복사할 수 없는 브라우저예요"); }
+    try { await navigator.clipboard.writeText(text); toast("복사했어요. 카톡에 붙여 넣어 주세요"); return; } catch {}
+    // 예전 브라우저용 복사
+    const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch {}
+    ta.remove(); toast(ok ? "복사했어요. 카톡에 붙여 넣어 주세요" : "복사할 수 없는 브라우저예요");
   });
 
   // ---------- 지난 말씀 ----------
