@@ -79,9 +79,11 @@ dialog::backdrop{background:rgba(30,22,12,.6)}
 .dbody p{margin:12px 0 0;font-size:17px;line-height:1.75;white-space:pre-line}
 .drow{margin-top:18px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .drow button{font-size:14px}
-#sheet{width:min(420px,92vw);border-radius:16px;padding:22px;display:none;flex-direction:column;gap:10px}
-#sheet[open]{display:flex}
-#sheet>b{font-size:16px;margin-bottom:4px}
+#viewer{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;background:#1e1912;color:#fff;padding:16px 16px calc(16px + env(safe-area-inset-bottom));display:none;flex-direction:column;align-items:center;gap:12px}
+#viewer[open]{display:flex}
+.vhint{margin:0;font-size:15px;text-align:center}
+#vImg{flex:1;min-height:0;max-width:100%;object-fit:contain;-webkit-touch-callout:default}
+.vrow{width:100%;max-width:420px;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
 .toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b2520;color:#fff;font-size:14px;padding:10px 16px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
 @media (max-width:360px){.intro h1{font-size:52px}.plus{width:84px;height:84px}}

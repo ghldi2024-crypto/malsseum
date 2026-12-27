@@ -40,12 +40,21 @@
   function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 2200); }
 
   // ---------- 파일 저장 / 공유 ----------
-  async function saveFile(blob, name, title) {
+  const inKakao = /KAKAOTALK/i.test(navigator.userAgent);
+  const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(navigator.userAgent));
+  // 이미지를 꾹 눌러 저장하는 화면 (카톡 안 브라우저처럼 바로 저장이 안 되는 곳)
+  function showViewer(src) {
+    $("vImg").src = src; $("vExt").hidden = !inKakao; $("viewer").showModal();
+  }
+  $("vClose").addEventListener("click", () => $("viewer").close());
+  $("vExt").addEventListener("click", () => { location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href.split("#")[0]); });
+  async function saveFile(blob, name, title, viewSrc) {
     const file = new File([blob], name, { type: blob.type || "image/jpeg" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (!inKakao && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title }); return; }
       catch (e) { if (e && e.name === "AbortError") return; }
     }
+    if (inKakao || isMobile) { showViewer(viewSrc || URL.createObjectURL(blob)); return; }
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob); a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
@@ -56,7 +65,7 @@
     try {
       const res = await fetch(img(r));
       if (!res.ok) throw 0;
-      await saveFile(await res.blob(), `말씀카드-${r.date}.jpg`, refOf(r));
+      await saveFile(await res.blob(), `말씀카드-${r.date}.jpg`, refOf(r), img(r));
     } catch { toast("카드 이미지를 찾지 못했어요"); }
   }
 
@@ -114,20 +123,25 @@
       g.font = `700 50px ${sans}`; const tw = g.measureText("연제교회").width, x0 = W / 2 - (64 + 16 + tw) / 2;
       g.drawImage(logo, x0, H - 144, 64, 64); g.textAlign = "left"; g.fillStyle = "#2b2520"; g.fillText("연제교회", x0 + 80, H - 94);
     } catch {}
-    return new Promise(ok => c.toBlob(ok, "image/png"));
+    const blob = await new Promise(ok => c.toBlob(ok, "image/png"));
+    return { blob, url: c.toDataURL("image/png") };
   }
-  $("cImg").addEventListener("click", async () => saveFile(await recordImage(), `말씀읊조리기-${today()}.png`, "말씀 읊조리기"));
+  $("cImg").addEventListener("click", async () => { const r = await recordImage(); saveFile(r.blob, `말씀읊조리기-${today()}.png`, "말씀 읊조리기", r.url); });
 
   // 카톡 공유
   const shareText = () => `${todayLabel(false)} 말씀 읊조리기 ${getCount()}번\n${latest ? refOf(latest) : ""}`;
-  $("cShare").addEventListener("click", () => $("sheet").showModal());
-  $("sClose").addEventListener("click", () => $("sheet").close());
-  $("sText").addEventListener("click", async () => {
-    $("sheet").close(); const text = shareText();
-    if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
-    try { await navigator.clipboard.writeText(text); toast("글을 복사했어요. 카톡에 붙여 넣어 주세요"); } catch { toast("공유를 지원하지 않는 브라우저예요"); }
+  const site = window.SITE_URL || location.href.split(/[?#]/)[0];
+  let kakaoReady = false;
+  try { if (window.Kakao && window.KAKAO_JS_KEY) { if (!Kakao.isInitialized()) Kakao.init(window.KAKAO_JS_KEY); kakaoReady = Kakao.isInitialized(); } } catch {}
+  $("cShare").addEventListener("click", async () => {
+    const text = shareText();
+    if (kakaoReady) {
+      try { Kakao.Share.sendDefault({ objectType: "text", text, link: { mobileWebUrl: site, webUrl: site }, buttonTitle: "말씀 보러 가기" }); return; } catch {}
+    }
+    if (!inKakao && navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e && e.name === "AbortError") return; } }
+    try { await navigator.clipboard.writeText(text); toast("복사했어요. 카톡 채팅방에 붙여 넣어 주세요"); }
+    catch { toast("복사할 수 없는 브라우저예요"); }
   });
-  $("sImg").addEventListener("click", async () => { $("sheet").close(); saveFile(await recordImage(), `말씀읊조리기-${today()}.png`, "말씀 읊조리기"); });
 
   // ---------- 지난 말씀 ----------
   function renderPast() {
