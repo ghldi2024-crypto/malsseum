@@ -74,11 +74,11 @@
     const r = latest; if (!r) return;
     $("wDate").textContent = `${r.date.slice(5, 7)}.${r.date.slice(8, 10)}`;
     const im = $("wCard"); im.src = img(r); im.alt = `${refOf(r)} 말씀 카드`;
-    im.onerror = () => { $("wCardBtn").hidden = true; $("wSave").hidden = true; };
-    $("wText").textContent = r.text; $("wRef").textContent = refOf(r);
+    im.onerror = () => { $("wCardBtn").hidden = true; };
+    $("cText").textContent = r.text; $("cRef").textContent = refOf(r);
   }
   $("wCardBtn").addEventListener("click", () => latest && openCard(latest));
-  $("wSave").addEventListener("click", () => latest && saveCard(latest));
+  $("wCardBtn").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && latest) { e.preventDefault(); openCard(latest); } });
 
   // ---------- 오늘 카운터 (각자 휴대폰에 기억) ----------
   const today = () => ymd(new Date());
@@ -86,8 +86,20 @@
   const getCount = () => { try { return +(localStorage.getItem(key()) || 0); } catch { return 0; } };
   const setCount = n => { try { localStorage.setItem(key(), String(n)); } catch {} };
   const todayLabel = (withYear) => { const d = new Date(); return `${withYear ? d.getFullYear() + "년 " : ""}${d.getMonth() + 1}월 ${d.getDate()}일 (${DAYS[d.getDay()]})`; };
-  function renderCounter() { $("cToday").textContent = todayLabel(false); $("cNum").textContent = getCount(); }
-  $("cPlus").addEventListener("click", () => { setCount(getCount() + 1); renderCounter(); if (navigator.vibrate) navigator.vibrate(12); });
+  // 30일 지난 기록은 자동으로 정리
+  try {
+    const cut = new Date(); cut.setDate(cut.getDate() - 30); const cutKey = "malsseum-count-" + ymd(cut);
+    Object.keys(localStorage).forEach(k => { if (k.startsWith("malsseum-count-") && k < cutKey) localStorage.removeItem(k); });
+  } catch {}
+  let drawTurn = 0;
+  async function renderCounter() {
+    const n = getCount(); $("cLive").textContent = `오늘 ${n}번`;
+    const turn = ++drawTurn, url = await recordImage();
+    if (turn === drawTurn) { const im = $("cCard"); im.src = url; im.alt = `${todayLabel(true)} 오늘 읊조리기 ${n}번`; }
+  }
+  const bump = d => { setCount(Math.max(0, getCount() + d)); renderCounter(); if (navigator.vibrate) navigator.vibrate(12); };
+  $("cPlus").addEventListener("click", () => bump(1));
+  $("cMinus").addEventListener("click", () => { if (getCount() > 0) bump(-1); });
   $("cReset").addEventListener("click", () => { if (getCount() && confirm("오늘 횟수를 0으로 되돌릴까요?")) { setCount(0); renderCounter(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderCounter(); });
 
@@ -118,10 +130,8 @@
     const sx = cx - (nw + 3 + uw) / 2, base = by + bh / 2 + fs * 0.36 + 6;
     g.textAlign = "left"; g.fillStyle = "#5c4a2e"; g.font = `700 ${fs}px ${sans}`; g.fillText(n, sx, base);
     g.fillStyle = "#2b2520"; g.font = `700 26px ${sans}`; g.fillText("번", sx + nw + 3, base);
-    const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
-    return { blob, url: c.toDataURL("image/jpeg", 0.85) };
+    return c.toDataURL("image/jpeg", 0.85);
   }
-  $("cImg").addEventListener("click", async () => { const r = await recordImage(); saveFile(r.blob, `말씀읊조리기-${today()}.jpg`, "말씀 읊조리기", r.url); });
 
   // 카톡 공유
   const shareText = () => `${todayLabel(false)} 말씀 읊조리기 ${getCount()}번\n${latest ? refOf(latest) : ""}`;
@@ -172,20 +182,39 @@
   $("q").addEventListener("input", renderPast);
   $("strip").addEventListener("click", e => { const b = e.target.closest("button[data-d]"); if (b) openCard(rows.find(r => r.date === b.dataset.d)); });
 
-  // ---------- 카드 크게 보기 ----------
-  let cur = null;
-  function openCard(r) {
-    if (!r) return; cur = r;
-    const im = $("dImg"); im.hidden = false; im.src = img(r); im.alt = `${refOf(r)} 말씀 카드`; im.onerror = () => { im.hidden = true; };
-    $("dRef").textContent = refOf(r); $("dDate").textContent = `${r.date.slice(0, 4)}년 ${md(r.date)}`; $("dText").textContent = r.text;
-    $("dCopy").textContent = "본문 복사"; $("dlg").showModal();
+  // ---------- 지난 말씀 넘겨 보기 (갤러리) ----------
+  let gi = 0;
+  function buildGallery() {
+    $("gTrack").innerHTML = rows.map(r =>
+      `<div class="slide"><div class="gimg"><img loading="lazy" src="${esc(img(r))}" alt="${esc(refOf(r))} 말씀 카드" data-d="${esc(r.date)}"></div>
+        <div class="gtxt"><b>${esc(refOf(r))}</b><span>${esc(r.date.slice(0, 4))}년 ${esc(md(r.date))}</span><p>${esc(r.text)}</p></div></div>`).join("");
+    $("gTrack").querySelectorAll("img").forEach(im => im.addEventListener("error", () => {
+      const r = rows.find(x => x.date === im.dataset.d); const d = document.createElement("div");
+      d.className = "ph"; d.textContent = r ? r.text : ""; im.replaceWith(d);
+    }, { once: true }));
   }
-  $("dClose").addEventListener("click", () => $("dlg").close());
-  $("dlg").addEventListener("click", e => { if (e.target === $("dlg")) $("dlg").close(); });
-  $("dSave").addEventListener("click", () => cur && saveCard(cur));
-  $("dCopy").addEventListener("click", async () => {
-    try { await navigator.clipboard.writeText(`${cur.text}\n\n${refOf(cur)}`); $("dCopy").textContent = "복사했어요"; } catch { toast("복사할 수 없어요"); }
+  const setPos = () => { $("gPos").textContent = `${gi + 1} / ${rows.length}`; $("dCopy").textContent = "본문 복사"; };
+  function openCard(r) {
+    const k = rows.indexOf(r); if (k < 0) return;
+    gi = k; $("dlg").showModal(); setPos();
+    const t = $("gTrack"); t.scrollTo({ left: k * t.clientWidth, behavior: "instant" });
+  }
+  let st;
+  $("gTrack").addEventListener("scroll", () => {
+    cancelAnimationFrame(st); st = requestAnimationFrame(() => {
+      const t = $("gTrack"), k = Math.round(t.scrollLeft / t.clientWidth);
+      if (k !== gi && k >= 0 && k < rows.length) { gi = k; setPos(); }
+    });
   });
+  const go = d => { const t = $("gTrack"), k = Math.min(rows.length - 1, Math.max(0, gi + d)); t.scrollTo({ left: k * t.clientWidth, behavior: "smooth" }); };
+  $("dlg").addEventListener("keydown", e => { if (e.key === "ArrowRight") { e.preventDefault(); go(1); } if (e.key === "ArrowLeft") { e.preventDefault(); go(-1); } });
+  $("dClose").addEventListener("click", () => $("dlg").close());
+  $("dSave").addEventListener("click", () => rows[gi] && saveCard(rows[gi]));
+  $("dCopy").addEventListener("click", async () => {
+    const r = rows[gi]; if (!r) return;
+    try { await navigator.clipboard.writeText(`${r.text}\n\n${refOf(r)}`); $("dCopy").textContent = "복사했어요"; } catch { toast("복사할 수 없어요"); }
+  });
+  window.addEventListener("resize", () => { if ($("dlg").open) { const t = $("gTrack"); t.scrollTo({ left: gi * t.clientWidth, behavior: "instant" }); } });
 
   // ---------- 시작 ----------
   renderCounter();
@@ -193,9 +222,9 @@
     .then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
     .then(t => {
       rows = parse(t);
-      if (!rows.length) { $("wText").textContent = "아직 올린 말씀이 없어요."; return; }
+      if (!rows.length) { $("cText").textContent = "아직 올린 말씀이 없어요."; return; }
       latest = rows[0]; selYear = latest.date.slice(0, 4); selMonth = +latest.date.slice(5, 7);
-      renderWeek(); renderPast();
+      renderWeek(); renderPast(); buildGallery(); renderCounter();
     })
-    .catch(() => { $("wText").textContent = "말씀 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."; });
+    .catch(() => { $("cText").textContent = "말씀 목록을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요."; });
 })();
