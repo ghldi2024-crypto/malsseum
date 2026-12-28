@@ -91,42 +91,37 @@
   $("cReset").addEventListener("click", () => { if (getCount() && confirm("오늘 횟수를 0으로 되돌릴까요?")) { setCount(0); renderCounter(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) renderCounter(); });
 
-  // 오늘 기록 이미지 (1080×1350)
+  // 오늘 기록 이미지 (가로형 480×300 비율, 1.5배로 그려 선명하게, JPG로 가볍게)
   async function recordImage() {
-    try { await Promise.all([document.fonts.load('132px "East Sea Dokdo"', "말씀읊조리기"), document.fonts.load('700 50px "Noto Sans KR"', "연제교회"), document.fonts.load('500 46px "Noto Sans KR"', "가")]); } catch {}
-    const W = 1080, H = 1350, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const g = c.getContext("2d"), sans = '"Noto Sans KR", sans-serif';
-    g.fillStyle = "#f5efe3"; g.fillRect(0, 0, W, H); g.textAlign = "center"; g.textBaseline = "alphabetic";
-    g.fillStyle = "#5c4a2e"; g.font = '132px "East Sea Dokdo", cursive'; g.fillText("말씀 읊조리기", W / 2, 220);
-    g.fillStyle = "#6a5d4e"; g.font = `500 40px ${sans}`; g.fillText(todayLabel(true), W / 2, 300);
-    // 횟수 상자
-    const bx = 96, by = 360, bw = W - 192, bh = 330;
-    g.fillStyle = "#fbf8f1"; g.strokeStyle = "#d8ccb6"; g.lineWidth = 2;
-    g.beginPath(); g.roundRect ? g.roundRect(bx, by, bw, bh, 36) : g.rect(bx, by, bw, bh); g.fill(); g.stroke();
-    g.fillStyle = "#6a5d4e"; g.font = `400 36px ${sans}`; g.fillText("오늘 읊조리기 횟수", W / 2, by + 80);
-    const n = String(getCount());
-    g.font = `700 200px ${sans}`; const nw = g.measureText(n).width; g.font = `700 64px ${sans}`; const uw = g.measureText("번").width;
-    const sx = W / 2 - (nw + 12 + uw) / 2;
-    g.textAlign = "left"; g.fillStyle = "#5c4a2e"; g.font = `700 200px ${sans}`; g.fillText(n, sx, by + 285);
-    g.fillStyle = "#2b2520"; g.font = `700 64px ${sans}`; g.fillText("번", sx + nw + 12, by + 285); g.textAlign = "center";
-    // 말씀
-    const lines = (latest ? latest.text : "").split("\n").filter(Boolean).slice(0, 7);
-    let fs = 46; g.font = `500 ${fs}px ${sans}`;
-    const widest = Math.max(1, ...lines.map(l => g.measureText(l).width));
-    if (widest > W - 160) fs = Math.max(28, Math.floor(fs * (W - 160) / widest));
-    g.fillStyle = "#2b2520"; g.font = `500 ${fs}px ${sans}`;
-    let y = 800; lines.forEach(l => { g.fillText(l, W / 2, y); y += fs * 1.65; });
-    g.fillStyle = "#5c4a2e"; g.font = `700 38px ${sans}`; g.fillText(latest ? refOf(latest) : "", W / 2, y + 20);
-    // 로고 + 연제교회
+    try { await Promise.all([document.fonts.load('56px "East Sea Dokdo"', "말씀읊조리기"), document.fonts.load('700 18px "Noto Sans KR"', "연제교회번0123456789사도행전장절"), document.fonts.load('500 19px "Noto Sans KR"', "년월일오늘읊조리기횟수")]); } catch {}
+    const W = 480, H = 300, S = 1.5, c = document.createElement("canvas"); c.width = W * S; c.height = H * S;
+    const g = c.getContext("2d"), sans = '"Noto Sans KR", sans-serif'; g.scale(S, S);
+    g.fillStyle = "#f5efe3"; g.fillRect(0, 0, W, H); g.textBaseline = "alphabetic"; g.textAlign = "left";
+    // 왼쪽: 제목, 날짜, 구절, 교회
+    g.fillStyle = "#5c4a2e"; g.font = '56px "East Sea Dokdo", cursive'; g.fillText("말씀 읊조리기", 32, 71);
+    g.fillStyle = "#6a5d4e"; g.font = `500 19px ${sans}`; g.fillText(todayLabel(true), 32, 118);
+    g.fillStyle = "#5c4a2e"; g.font = `700 16px ${sans}`; g.fillText(latest ? refOf(latest) : "", 32, 145);
     try {
       const logo = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = "logo.png"; });
-      g.font = `700 50px ${sans}`; const tw = g.measureText("연제교회").width, x0 = W / 2 - (64 + 16 + tw) / 2;
-      g.drawImage(logo, x0, H - 144, 64, 64); g.textAlign = "left"; g.fillStyle = "#2b2520"; g.fillText("연제교회", x0 + 80, H - 94);
+      g.drawImage(logo, 32, 246, 24, 24);
     } catch {}
-    const blob = await new Promise(ok => c.toBlob(ok, "image/png"));
-    return { blob, url: c.toDataURL("image/png") };
+    g.fillStyle = "#2b2520"; g.font = `700 18px ${sans}`; g.fillText("연제교회", 64, 265);
+    // 오른쪽: 횟수 칸
+    const bx = W - 32 - 196, by = 30, bw = 196, bh = 240, cx = bx + bw / 2;
+    g.fillStyle = "#fbf8f1"; g.strokeStyle = "#d8ccb6"; g.lineWidth = 2;
+    g.beginPath(); if (g.roundRect) g.roundRect(bx, by, bw, bh, 24); else g.rect(bx, by, bw, bh); g.fill(); g.stroke();
+    g.textAlign = "center"; g.fillStyle = "#6a5d4e"; g.font = `500 16px ${sans}`; g.fillText("오늘 읊조리기 횟수", cx, by + 65);
+    const n = String(getCount());
+    let fs = 80; g.font = `700 ${fs}px ${sans}`; let nw = g.measureText(n).width;
+    g.font = `700 26px ${sans}`; const uw = g.measureText("번").width;
+    if (nw + 3 + uw > bw - 24) { fs = Math.floor(fs * (bw - 27 - uw) / nw); g.font = `700 ${fs}px ${sans}`; nw = g.measureText(n).width; }
+    const sx = cx - (nw + 3 + uw) / 2, base = by + bh / 2 + fs * 0.36 + 6;
+    g.textAlign = "left"; g.fillStyle = "#5c4a2e"; g.font = `700 ${fs}px ${sans}`; g.fillText(n, sx, base);
+    g.fillStyle = "#2b2520"; g.font = `700 26px ${sans}`; g.fillText("번", sx + nw + 3, base);
+    const blob = await new Promise(ok => c.toBlob(ok, "image/jpeg", 0.85));
+    return { blob, url: c.toDataURL("image/jpeg", 0.85) };
   }
-  $("cImg").addEventListener("click", async () => { const r = await recordImage(); saveFile(r.blob, `말씀읊조리기-${today()}.png`, "말씀 읊조리기", r.url); });
+  $("cImg").addEventListener("click", async () => { const r = await recordImage(); saveFile(r.blob, `말씀읊조리기-${today()}.jpg`, "말씀 읊조리기", r.url); });
 
   // 카톡 공유
   const shareText = () => `${todayLabel(false)} 말씀 읊조리기 ${getCount()}번\n${latest ? refOf(latest) : ""}`;
